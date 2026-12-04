@@ -108,11 +108,27 @@ test('spam protection: honeypot, too-fast submit and per-device limit', async ()
 test('phone is stored only with explicit consent and gets an erase date', async () => {
   const noConsent = await post(review({ phone: '+359888123456', phone_consent: false }));
   const withConsent = await post(review({ phone: '+359 888 123 456', phone_consent: true }));
-  const a = (await db.q('SELECT phone FROM reviews WHERE id=$1', [noConsent.body.id])).rows[0];
+  assert.equal(noConsent.status, 400);
+  assert.equal(noConsent.body.error, 'phone_consent_required');
+  assert.equal(withConsent.status, 201);
   const b = (await db.q('SELECT phone, phone_consent, phone_purge_at FROM reviews WHERE id=$1', [withConsent.body.id])).rows[0];
-  assert.equal(a.phone, null);
   assert.equal(b.phone, '+359888123456');
   assert.ok(b.phone_consent && b.phone_purge_at > new Date());
+});
+
+test('checked consent without a phone or comment permits an anonymous review', async () => {
+  for (const phone of ['', '   ']) {
+    const r = await post(review({ phone, phone_consent: true, comment: '' }));
+    assert.equal(r.status, 201);
+    const row = (await db.q('SELECT phone, phone_consent, phone_purge_at, comment FROM reviews WHERE id=$1', [r.body.id])).rows[0];
+    assert.equal(row.phone, null);
+    assert.equal(row.phone_consent, false);
+    assert.equal(row.phone_purge_at, null);
+    assert.equal(row.comment, null);
+  }
+  const bad = await post(review({ phone: '123', phone_consent: true }));
+  assert.equal(bad.status, 400);
+  assert.equal(bad.body.error, 'invalid_phone');
 });
 
 test('push: every rating 1–5 notifies every enabled device, with stars, table, time and comment', async () => {

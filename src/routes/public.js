@@ -91,7 +91,7 @@ router.post('/api/public/reviews', express.json({ limit: '8kb' }), async (req, r
     // Fail visibly instead of silently saving a review without its callback number.
     if (suppliedPhone && b.phone_consent !== true)
       return res.status(400).json({ error: 'phone_consent_required' });
-    if (b.phone_consent === true) {
+    if (suppliedPhone && b.phone_consent === true) {
       const cleaned = suppliedPhone.replace(/[^\d+]/g, '');
       if (!/^\+?\d{7,15}$/.test(cleaned))
         return res.status(400).json({ error: 'invalid_phone' });

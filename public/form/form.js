@@ -260,7 +260,7 @@
   $('#consent').addEventListener('change',function(){if(this.checked)showErr('');});
   $('#form').addEventListener('submit', function (ev) {
     ev.preventDefault(); if (!rating || sending) return;
-    var t = T[lang], consent = $('#consent').checked, phone = $('#phone').value.trim();
+    var t = T[lang], phone = $('#phone').value.trim(), consent = !!phone && $('#consent').checked;
     // Do not discard a submitted contact number when consent was missed.
     if (phone && !consent) {
       showErr(t.phoneConsentNeeded);
